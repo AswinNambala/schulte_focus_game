@@ -1,46 +1,108 @@
+import '../../../../core/constants/app_constants.dart';
+import '../../../game/domain/entities/game_config.dart';
+import '../../../game/domain/services/table_generator_service.dart';
 import '../entities/level_info.dart';
 
 class AdaptiveDifficultyService {
-  /// Generates the standard definitions for levels 1 to 20
+  /// Generates the 50-level progressive campaign interleaving
+  /// Classic Grid, Concentric Rotating Circles, Moving Train, and Floating Digits.
   static List<LevelInfo> getDefaultLevels() {
-    return List.generate(20, (index) {
-      final level = index + 1;
-      int gridSize;
-      int ringCount;
-      int targetSeconds;
-      bool distractors = level >= 6;
-      double speed = 0.15 + (level * 0.015);
+    // Interleaved mode pattern per 10-level tier so all 4 mechanics stay fresh
+    const List<GameMode> tierPattern = [
+      GameMode.classic,          // x1
+      GameMode.concentricCircle, // x2
+      GameMode.movingTrain,      // x3
+      GameMode.floatingDigits,   // x4
+      GameMode.classic,          // x5
+      GameMode.concentricCircle, // x6
+      GameMode.movingTrain,      // x7
+      GameMode.floatingDigits,   // x8
+      GameMode.concentricCircle, // x9
+      GameMode.classic,          // x0 (Tier boss)
+    ];
 
-      if (level <= 3) {
-        gridSize = 3; // 9 cells
-        ringCount = 1; // 8 cells
-        targetSeconds = 12 + (level * 2);
-      } else if (level <= 7) {
-        gridSize = 4; // 16 cells
-        ringCount = 2; // 18 cells
-        targetSeconds = 25 + (level * 3);
-      } else if (level <= 12) {
-        gridSize = 5; // 25 cells
-        ringCount = 2; // 18 cells
-        targetSeconds = 45 + (level * 2);
-      } else if (level <= 17) {
-        gridSize = 6; // 36 cells
-        ringCount = 3; // 27 cells
-        targetSeconds = 75 + (level * 2);
-      } else {
-        gridSize = 7; // 49 cells
-        ringCount = 3; // 27 cells
-        targetSeconds = 110 + (level * 2);
+    return List.generate(AppConstants.maxLevel, (index) {
+      final level = index + 1;
+      final tier = index ~/ 10; // 0..4 (Foundation -> Mastery)
+      final posInTier = index % 10; // 0..9
+
+      // Level 1 always opens with Classic 3x3 as an approachable onboarding level
+      final GameMode mode = level == 1 ? GameMode.classic : tierPattern[posInTier];
+
+      // Progressive difficulty modifiers
+      final bool distractors = level >= 12;
+      final bool alternateRings = level >= 14;
+      final double rotationSpeed = 0.28 + (tier * 0.14) + (posInTier * 0.015);
+      final double motionSpeed = 52.0 + (tier * 18.0) + (posInTier * 2.2);
+
+      int gridSize;
+      int totalCells;
+      List<int> ringCapacities = const [];
+      int ringCount = 2;
+      int targetSeconds;
+
+      switch (mode) {
+        case GameMode.classic:
+          if (level <= 5) {
+            gridSize = 3; // 9 cells
+            targetSeconds = 18 - (level ~/ 3);
+          } else if (level <= 15) {
+            gridSize = 4; // 16 cells
+            targetSeconds = 36 - (tier * 2);
+          } else if (level <= 30) {
+            gridSize = 5; // 25 cells
+            targetSeconds = 58 - (tier * 3);
+          } else if (level <= 44) {
+            gridSize = 6; // 36 cells
+            targetSeconds = 92 - ((level - 31) ~/ 3) * 2;
+          } else {
+            gridSize = 7; // 49 cells
+            targetSeconds = 135 - ((level - 45) * 2);
+          }
+          totalCells = gridSize * gridSize;
+          break;
+
+        case GameMode.concentricCircle:
+          // Scale from 10 cells (2 rings) up to 36 cells (4 rings)
+          final baseCells = 10 + (tier * 6) + (posInTier >= 5 ? 3 : 0);
+          totalCells = baseCells.clamp(10, 36);
+          ringCapacities = TableGeneratorService.computeRingCapacities(totalCells);
+          ringCount = ringCapacities.length;
+          gridSize = 5;
+          // ~2.2s - 2.6s per cell depending on tier & rotation speed
+          targetSeconds = (totalCells * (2.5 - tier * 0.1)).round().clamp(20, 95);
+          break;
+
+        case GameMode.movingTrain:
+          // Scale from 9 carriages up to 28 carriages
+          final baseCars = 9 + (tier * 4) + (posInTier >= 6 ? 2 : 0);
+          totalCells = baseCars.clamp(9, 28);
+          gridSize = 5;
+          targetSeconds = (totalCells * (2.6 - tier * 0.12)).round().clamp(22, 85);
+          break;
+
+        case GameMode.floatingDigits:
+          // Scale from 9 floating digits up to 30 floating digits
+          final baseFloaters = 9 + (tier * 5) + (posInTier >= 7 ? 2 : 0);
+          totalCells = baseFloaters.clamp(9, 30);
+          gridSize = 5;
+          targetSeconds = (totalCells * (2.7 - tier * 0.12)).round().clamp(22, 90);
+          break;
       }
 
       return LevelInfo(
         levelNumber: level,
+        mode: mode,
         gridSize: gridSize,
         ringCount: ringCount,
+        ringCapacities: ringCapacities,
+        totalCells: totalCells,
         targetTimeSeconds: targetSeconds,
         hasDistractors: distractors,
-        rotationSpeed: speed,
-        isUnlocked: level == 1, // Level 1 is unlocked initially
+        alternateRingDirections: alternateRings,
+        rotationSpeed: rotationSpeed,
+        motionSpeed: motionSpeed,
+        isUnlocked: level == 1,
         stars: 0,
       );
     });
@@ -61,7 +123,9 @@ class AdaptiveDifficultyService {
     if (completionTimeMs > targetTimeMs || errors >= 3) {
       return currentLevel > 1 ? LevelOutcome.levelDown : LevelOutcome.sameLevel;
     } else if (completionTimeMs <= targetTimeMs && errors <= 1) {
-      return currentLevel < 20 ? LevelOutcome.levelUp : LevelOutcome.sameLevel;
+      return currentLevel < AppConstants.maxLevel
+          ? LevelOutcome.levelUp
+          : LevelOutcome.sameLevel;
     } else {
       return LevelOutcome.sameLevel;
     }
@@ -79,7 +143,6 @@ class AdaptiveDifficultyService {
   }) {
     final targetTimeMs = targetTimeSeconds * 1000;
 
-    // Strict time limit: Exceeding time limit results in 0 stars (Level Failed)
     if (completionTimeMs > targetTimeMs) {
       return 0;
     }
