@@ -217,7 +217,23 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final doc = await docRef.get();
 
       if (doc.exists && doc.data() != null) {
-        return UserModel.fromMap(doc.data()!, user.uid);
+        final existing = UserModel.fromMap(doc.data()!, user.uid);
+        // Keep Google / Firebase Auth profile photo synced if updated or newly linked
+        final authPhoto = user.photoURL;
+        if (authPhoto != null &&
+            authPhoto.isNotEmpty &&
+            existing.photoUrl != authPhoto) {
+          final updated = UserModel(
+            uid: existing.uid,
+            email: existing.email,
+            displayName: existing.displayName,
+            photoUrl: authPhoto,
+            createdAt: existing.createdAt,
+          );
+          await docRef.set({'photoUrl': authPhoto}, SetOptions(merge: true));
+          return updated;
+        }
+        return existing;
       } else {
         final newUser = UserModel(
           uid: user.uid,

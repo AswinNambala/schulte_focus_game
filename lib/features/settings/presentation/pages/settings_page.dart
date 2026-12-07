@@ -150,11 +150,13 @@ class SettingsPage extends StatelessWidget {
       builder: (context, authState) {
         String displayName = 'Focus Master';
         String email = 'user@schultefocus.app';
+        String? photoUrl;
 
         if (authState.status == AuthStatus.authenticated &&
             authState.user != null) {
           displayName = authState.user!.displayName;
           email = authState.user!.email;
+          photoUrl = authState.user!.photoUrl;
         }
 
         final initial =
@@ -202,27 +204,10 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      // Gradient Initial Avatar
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF6366F1), Color(0xFF22D3EE)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          initial,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: _bgDark,
-                          ),
-                        ),
+                      // Profile Avatar (Google photoUrl with gradient-initial fallback)
+                      _buildProfileAvatar(
+                        photoUrl: photoUrl,
+                        initial: initial,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -329,6 +314,53 @@ class SettingsPage extends StatelessWidget {
           },
         );
       },
+    );
+  }
+
+  Widget _buildProfileAvatar({
+    required String? photoUrl,
+    required String initial,
+  }) {
+    final fallback = Center(
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          color: _bgDark,
+        ),
+      ),
+    );
+
+    final hasPhoto = photoUrl != null && photoUrl.trim().isNotEmpty;
+
+    return Container(
+      width: 52,
+      height: 52,
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: [Color(0xFF6366F1), Color(0xFF22D3EE)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: hasPhoto
+          ? ClipOval(
+              child: Image.network(
+                photoUrl,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => fallback,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return fallback;
+                },
+              ),
+            )
+          : fallback,
     );
   }
 
