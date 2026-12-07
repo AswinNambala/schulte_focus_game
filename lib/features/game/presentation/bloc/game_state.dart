@@ -23,6 +23,10 @@ class GameState extends Equatable {
   final List<int> perTapTimesMs;
   final int lastTapTimestampMs;
   final bool hasWrongTapFlash;
+  final String? lastWrongCellId;
+  final String? lastCorrectCellId;
+  final int wrongTapSeq;
+  final int correctTapSeq;
   final GameSession? completedSession;
   final int stars;
 
@@ -36,12 +40,18 @@ class GameState extends Equatable {
     this.perTapTimesMs = const [],
     this.lastTapTimestampMs = 0,
     this.hasWrongTapFlash = false,
+    this.lastWrongCellId,
+    this.lastCorrectCellId,
+    this.wrongTapSeq = 0,
+    this.correctTapSeq = 0,
     this.completedSession,
     this.stars = 0,
   });
 
-  bool get isFinished => status == GameStatus.completed || status == GameStatus.timeUp;
+  bool get isFinished =>
+      status == GameStatus.completed || status == GameStatus.timeUp;
   bool get isCleared => status == GameStatus.completed && stars >= 1;
+  int get completedCount => (nextTargetValue - 1).clamp(0, config.totalCells);
 
   String get nextTargetText {
     final targetCell = cells.firstWhere(
@@ -66,6 +76,12 @@ class GameState extends Equatable {
     List<int>? perTapTimesMs,
     int? lastTapTimestampMs,
     bool? hasWrongTapFlash,
+    String? lastWrongCellId,
+    bool clearLastWrongCell = false,
+    String? lastCorrectCellId,
+    bool clearLastCorrectCell = false,
+    int? wrongTapSeq,
+    int? correctTapSeq,
     GameSession? completedSession,
     int? stars,
   }) {
@@ -79,6 +95,14 @@ class GameState extends Equatable {
       perTapTimesMs: perTapTimesMs ?? this.perTapTimesMs,
       lastTapTimestampMs: lastTapTimestampMs ?? this.lastTapTimestampMs,
       hasWrongTapFlash: hasWrongTapFlash ?? this.hasWrongTapFlash,
+      lastWrongCellId: clearLastWrongCell
+          ? null
+          : (lastWrongCellId ?? this.lastWrongCellId),
+      lastCorrectCellId: clearLastCorrectCell
+          ? null
+          : (lastCorrectCellId ?? this.lastCorrectCellId),
+      wrongTapSeq: wrongTapSeq ?? this.wrongTapSeq,
+      correctTapSeq: correctTapSeq ?? this.correctTapSeq,
       completedSession: completedSession ?? this.completedSession,
       stars: stars ?? this.stars,
     );
@@ -95,6 +119,10 @@ class GameState extends Equatable {
         perTapTimesMs,
         lastTapTimestampMs,
         hasWrongTapFlash,
+        lastWrongCellId,
+        lastCorrectCellId,
+        wrongTapSeq,
+        correctTapSeq,
         completedSession,
         stars,
       ];

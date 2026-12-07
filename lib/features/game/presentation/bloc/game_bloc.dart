@@ -99,10 +99,17 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         emit(
           state.copyWith(
             status: stars > 0 ? GameStatus.completed : GameStatus.timeUp,
+            cells: state.cells
+                .map((c) => c.id == tapped.id ? c.copyWith(isCompleted: true) : c)
+                .toList(),
+            nextTargetValue: nextTarget,
             perTapTimesMs: updatedReactionTimes,
             completedSession: session,
             stars: stars,
             hasWrongTapFlash: false,
+            clearLastWrongCell: true,
+            lastCorrectCellId: tapped.id,
+            correctTapSeq: state.correctTapSeq + 1,
           ),
         );
       } else {
@@ -132,6 +139,9 @@ class GameBloc extends Bloc<GameEvent, GameState> {
             perTapTimesMs: updatedReactionTimes,
             lastTapTimestampMs: currentElapsed,
             hasWrongTapFlash: false,
+            clearLastWrongCell: true,
+            lastCorrectCellId: tapped.id,
+            correctTapSeq: state.correctTapSeq + 1,
           ),
         );
       }
@@ -141,6 +151,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         state.copyWith(
           errors: state.errors + 1,
           hasWrongTapFlash: true,
+          lastWrongCellId: tapped.id,
+          wrongTapSeq: state.wrongTapSeq + 1,
         ),
       );
     }
@@ -190,6 +202,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         state.copyWith(
           elapsedMs: event.elapsedMs,
           hasWrongTapFlash: false,
+          clearLastWrongCell: !state.hasWrongTapFlash && state.lastWrongCellId != null,
         ),
       );
     }

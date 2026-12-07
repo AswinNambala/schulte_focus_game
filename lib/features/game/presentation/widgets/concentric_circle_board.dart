@@ -1,7 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../domain/entities/game_cell.dart';
 import '../../domain/entities/game_config.dart';
 
@@ -9,6 +8,11 @@ class ConcentricCircleBoard extends StatefulWidget {
   final GameConfig config;
   final List<GameCell> cells;
   final bool isPaused;
+  final double speedMultiplier;
+  final String? lastCorrectCellId;
+  final int correctTapSeq;
+  final String? lastWrongCellId;
+  final int wrongTapSeq;
   final ValueChanged<GameCell> onCellTapped;
 
   const ConcentricCircleBoard({
@@ -16,6 +20,11 @@ class ConcentricCircleBoard extends StatefulWidget {
     required this.config,
     required this.cells,
     required this.isPaused,
+    this.speedMultiplier = 1.0,
+    this.lastCorrectCellId,
+    this.correctTapSeq = 0,
+    this.lastWrongCellId,
+    this.wrongTapSeq = 0,
     required this.onCellTapped,
   });
 
@@ -23,17 +32,53 @@ class ConcentricCircleBoard extends StatefulWidget {
   State<ConcentricCircleBoard> createState() => _ConcentricCircleBoardState();
 }
 
+class _RingBurst {
+  final Offset pos;
+  final Color color;
+  double age = 0.0;
+  _RingBurst({required this.pos, required this.color});
+}
+
 class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
-  final ValueNotifier<double> _elapsedSec = ValueNotifier<double>(0.0);
+  final ValueNotifier<double> _phaseSec = ValueNotifier<double>(0.0);
   Duration _lastTick = Duration.zero;
   Size _boardSize = Size.zero;
+
+  final List<_RingBurst> _bursts = [];
+  int _lastSeenCorrectSeq = 0;
+  int _lastSeenWrongSeq = 0;
 
   @override
   void initState() {
     super.initState();
     _ticker = createTicker(_onTick)..start();
+  }
+
+  @override
+  void didUpdateWidget(covariant ConcentricCircleBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_boardSize.isEmpty) {
+      if (widget.correctTapSeq != _lastSeenCorrectSeq &&
+          widget.lastCorrectCellId != null) {
+        _lastSeenCorrectSeq = widget.correctTapSeq;
+        _spawnBurstForCell(widget.lastCorrectCellId!, const Color(0xFF22C55E));
+      }
+      if (widget.wrongTapSeq != _lastSeenWrongSeq &&
+          widget.lastWrongCellId != null) {
+        _lastSeenWrongSeq = widget.wrongTapSeq;
+        _spawnBurstForCell(widget.lastWrongCellId!, const Color(0xFFEF4444));
+      }
+    }
+  }
+
+  void _spawnBurstForCell(String cellId, Color color) {
+    final cell = widget.cells.where((c) => c.id == cellId).firstOrNull;
+    if (cell == null) return;
+    final geo = _computeGeometry(_boardSize);
+    final pos = _cellPosition(cell, geo, _phaseSec.value);
+    _bursts.add(_RingBurst(pos: pos, color: color));
   }
 
   void _onTick(Duration elapsed) {
@@ -45,14 +90,18 @@ class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
     _lastTick = elapsed;
 
     if (!widget.isPaused) {
-      _elapsedSec.value += dt;
+      _phaseSec.value += dt * widget.speedMultiplier;
+      for (final b in _bursts) {
+        b.age += dt;
+      }
+      _bursts.removeWhere((b) => b.age >= 0.45);
     }
   }
 
   @override
   void dispose() {
     _ticker.dispose();
-    _elapsedSec.dispose();
+    _phaseSec.dispose();
     super.dispose();
   }
 
@@ -69,9 +118,8 @@ class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
     final ringCount = _resolveRingCount();
     final center = Offset(size.width / 2, size.height / 2);
     final minDim = min(size.width, size.height);
-    final outerLimit = (minDim / 2) - 24;
+    final outerLimit = (minDim / 2) - 22;
 
-    // Count items per ring to compute safe node radius
     final counts = List<int>.filled(ringCount, 0);
     for (final cell in widget.cells) {
       if (cell.ringIndex >= 0 && cell.ringIndex < ringCount) {
@@ -83,24 +131,24 @@ class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
     if (ringCount == 1) {
       radii[0] = outerLimit * 0.65;
     } else {
-      final minR = max(44.0, outerLimit * 0.28);
-      final maxR = max(minR + 24.0, outerLimit * 0.90);
+      final minR = max(46.0, outerLimit * 0.30);
+      final maxR = max(minR + 28.0, outerLimit * 0.90);
       final step = (maxR - minR) / (ringCount - 1);
       for (int i = 0; i < ringCount; i++) {
         radii[i] = minR + step * i;
       }
     }
 
-    // Compute comfortable node radius so nodes never overlap radially or tangentially
-    double radialLimit = ringCount > 1 ? (radii[1] - radii[0]) * 0.44 : 28.0;
-    double tangentialLimit = 28.0;
+    double radialLimit = ringCount > 1 ? (radii[1] - radii[0]) * 0.43 : 27.0;
+    double tangentialLimit = 27.0;
     for (int i = 0; i < ringCount; i++) {
       final count = max(1, counts[i]);
       final circumference = 2 * pi * radii[i];
-      final maxRForRing = (circumference / count) * 0.43;
+      final maxRForRing = (circumference / count) * 0.42;
       if (maxRForRing < tangentialLimit) tangentialLimit = maxRForRing;
     }
-    final nodeRadius = min(26.0, min(radialLimit, tangentialLimit)).clamp(15.0, 26.0);
+    final nodeRadius =
+        min(25.0, min(radialLimit, tangentialLimit)).clamp(15.0, 25.0);
 
     return _RingGeometry(
       center: center,
@@ -110,13 +158,18 @@ class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
     );
   }
 
+  double _ringDirection(int ringIndex) {
+    // Always alternate opposite directions between rings for hypnotic readability
+    return ringIndex.isOdd ? -1.0 : 1.0;
+  }
+
   Offset _cellPosition(GameCell cell, _RingGeometry geo, double t) {
     final rIdx = cell.ringIndex.clamp(0, geo.ringCount - 1);
     final radius = geo.radii[rIdx];
-    final dir = (widget.config.alternateRingDirections && rIdx.isOdd) ? -1.0 : 1.0;
-    // Slight angular speed difference per ring adds engaging orbital motion
-    final speedFactor = 1.0 - (rIdx * 0.12);
-    final angle = cell.polarAngle + (t * widget.config.rotationSpeed * speedFactor * dir);
+    final dir = _ringDirection(rIdx);
+    final speedFactor = 1.0 - (rIdx * 0.10);
+    final angle =
+        cell.polarAngle + (t * widget.config.rotationSpeed * speedFactor * dir);
     return Offset(
       geo.center.dx + radius * cos(angle),
       geo.center.dy + radius * sin(angle),
@@ -126,9 +179,9 @@ class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
   void _handleTapDown(TapDownDetails details) {
     if (widget.isPaused || _boardSize.isEmpty) return;
     final geo = _computeGeometry(_boardSize);
-    final t = _elapsedSec.value;
+    final t = _phaseSec.value;
     final tapPos = details.localPosition;
-    final hitRadius = geo.nodeRadius + 9.0;
+    final hitRadius = geo.nodeRadius + 10.0;
 
     GameCell? closest;
     double closestDist = double.infinity;
@@ -167,10 +220,12 @@ class _ConcentricCircleBoardState extends State<ConcentricCircleBoard>
                 child: CustomPaint(
                   size: _boardSize,
                   painter: _ConcentricCirclePainter(
-                    elapsedSec: _elapsedSec,
+                    phaseSec: _phaseSec,
                     cells: widget.cells,
                     config: widget.config,
                     geometry: geo,
+                    bursts: _bursts,
+                    ringDirection: _ringDirection,
                     positionBuilder: _cellPosition,
                   ),
                 ),
@@ -198,88 +253,163 @@ class _RingGeometry {
 }
 
 class _ConcentricCirclePainter extends CustomPainter {
-  final ValueNotifier<double> elapsedSec;
+  final ValueNotifier<double> phaseSec;
   final List<GameCell> cells;
   final GameConfig config;
   final _RingGeometry geometry;
+  final List<_RingBurst> bursts;
+  final double Function(int) ringDirection;
   final Offset Function(GameCell, _RingGeometry, double) positionBuilder;
 
   _ConcentricCirclePainter({
-    required this.elapsedSec,
+    required this.phaseSec,
     required this.cells,
     required this.config,
     required this.geometry,
+    required this.bursts,
+    required this.ringDirection,
     required this.positionBuilder,
-  }) : super(repaint: elapsedSec);
+  }) : super(repaint: phaseSec);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = elapsedSec.value;
+    final t = phaseSec.value;
+    final center = geometry.center;
+    final maxR = geometry.radii.isNotEmpty ? geometry.radii.last : size.width * 0.4;
 
-    // 1. Draw concentric orbital ring guides
-    final ringPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
-      ..color = AppColors.primary.withValues(alpha: 0.22);
+    // 1. Faint violet-to-cyan radial glow behind the rings
+    final bgGlow = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF7C3AED).withValues(alpha: 0.16),
+          const Color(0xFF06B6D4).withValues(alpha: 0.08),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(Rect.fromCircle(center: center, radius: maxR + 26));
+    canvas.drawCircle(center, maxR + 26, bgGlow);
 
-    for (final r in geometry.radii) {
-      canvas.drawCircle(geometry.center, r, ringPaint);
+    // 2. Draw orbital rings + curved directional motion arcs & arrowheads
+    for (int i = 0; i < geometry.radii.length; i++) {
+      final r = geometry.radii[i];
+      final dir = ringDirection(i);
+      final ringColor =
+          i.isEven ? const Color(0xFF818CF8) : const Color(0xFF22D3EE);
+
+      final ringPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = ringColor.withValues(alpha: 0.22);
+      canvas.drawCircle(center, r, ringPaint);
+
+      // Draw 2 subtle motion-trail arcs with arrowheads on each ring
+      final arcPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round
+        ..color = ringColor.withValues(alpha: 0.45);
+
+      for (int a = 0; a < 2; a++) {
+        final baseAngle = (a * pi) + (t * config.rotationSpeed * dir * 0.6);
+        const sweep = 0.32;
+        final startAngle = dir > 0 ? baseAngle - sweep : baseAngle;
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: r),
+          startAngle,
+          sweep,
+          false,
+          arcPaint,
+        );
+
+        // Arrowhead at the leading tip
+        final tipAngle = dir > 0 ? baseAngle : baseAngle;
+        final tip = Offset(
+          center.dx + r * cos(tipAngle),
+          center.dy + r * sin(tipAngle),
+        );
+        final tangentAngle = tipAngle + (dir > 0 ? pi / 2 : -pi / 2);
+        const arrowLen = 6.0;
+        final p1 = tip -
+            Offset(
+              cos(tangentAngle - 0.5) * arrowLen,
+              sin(tangentAngle - 0.5) * arrowLen,
+            );
+        final p2 = tip -
+            Offset(
+              cos(tangentAngle + 0.5) * arrowLen,
+              sin(tangentAngle + 0.5) * arrowLen,
+            );
+        canvas.drawLine(tip, p1, arcPaint);
+        canvas.drawLine(tip, p2, arcPaint);
+      }
     }
 
-    // 2. Draw center peripheral-vision focus anchor
-    final anchorGlow = Paint()
-      ..color = AppColors.primary.withValues(alpha: 0.18)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(geometry.center, 10, anchorGlow);
+    // 3. Center eye-anchor glowing dot
+    canvas.drawCircle(
+      center,
+      12,
+      Paint()..color = const Color(0xFF22D3EE).withValues(alpha: 0.18),
+    );
+    canvas.drawCircle(
+      center,
+      4.5,
+      Paint()..color = const Color(0xFF22D3EE),
+    );
 
-    final anchorDot = Paint()
-      ..color = AppColors.primary
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(geometry.center, 4, anchorDot);
+    // 4. Draw tap bursts (green just-tapped highlight / red wrong-tap ripple)
+    for (final b in bursts) {
+      final p = (b.age / 0.45).clamp(0.0, 1.0);
+      final burstR = geometry.nodeRadius * (1.0 + p * 0.9);
+      final burstPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.0 * (1.0 - p)
+        ..color = b.color.withValues(alpha: (1.0 - p) * 0.85);
+      canvas.drawCircle(b.pos, burstR, burstPaint);
+    }
 
-    // 3. Draw active circular digit nodes
+    // 5. Draw active circular digit tiles
     final shadowPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.28)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+      ..color = Colors.black.withValues(alpha: 0.35)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
 
     for (final cell in cells) {
       if (cell.isCompleted) continue;
 
       final pos = positionBuilder(cell, geometry, t);
       final r = geometry.nodeRadius;
+      final ringAccent = cell.ringIndex.isEven
+          ? const Color(0xFF818CF8)
+          : const Color(0xFF22D3EE);
+      final tileColor = config.colorCells
+          ? Color.alphaBlend(
+              cell.color.withValues(alpha: 0.24),
+              const Color(0xFF161B2E),
+            )
+          : const Color(0xFF161B2E);
 
-      // Shadow
       canvas.drawCircle(pos + const Offset(0, 2.5), r, shadowPaint);
+      canvas.drawCircle(pos, r, Paint()..color = tileColor);
 
-      // Node fill
-      final fillPaint = Paint()
-        ..color = cell.color
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(pos, r, fillPaint);
-
-      // Subtle rim highlight
-      final rimPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.28)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4;
-      canvas.drawCircle(pos, r, rimPaint);
-
-      // Text
-      final textColor =
-          ThemeData.estimateBrightnessForColor(cell.color) == Brightness.dark
-              ? Colors.white
-              : Colors.black87;
+      canvas.drawCircle(
+        pos,
+        r,
+        Paint()
+          ..color = (config.colorCells ? cell.color : ringAccent)
+              .withValues(alpha: 0.72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
 
       final fontSize = (r * (cell.displayText.length > 2 ? 0.72 : 0.92))
-          .clamp(12.0, 21.0);
+          .clamp(12.0, 20.0);
 
       final textPainter = TextPainter(
         text: TextSpan(
           text: cell.displayText,
           style: TextStyle(
-            color: textColor,
+            color: Colors.white,
             fontSize: fontSize,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
           ),
         ),
         textDirection: TextDirection.ltr,
