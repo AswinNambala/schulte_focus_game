@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:go_router/go_router.dart';
 import 'core/di/injection.dart' as di;
 import 'core/observer/app_bloc_observer.dart';
 import 'core/router/app_router.dart';
@@ -54,8 +55,15 @@ void main() async {
   runApp(const SchulteFocusApp());
 }
 
-class SchulteFocusApp extends StatelessWidget {
+class SchulteFocusApp extends StatefulWidget {
   const SchulteFocusApp({super.key});
+
+  @override
+  State<SchulteFocusApp> createState() => _SchulteFocusAppState();
+}
+
+class _SchulteFocusAppState extends State<SchulteFocusApp> {
+  late final GoRouter _router = AppRouter.createRouter();
 
   @override
   Widget build(BuildContext context) {
@@ -79,14 +87,13 @@ class SchulteFocusApp extends StatelessWidget {
       ],
       child: BlocBuilder<SettingsCubit, AppSettings>(
         builder: (context, settings) {
-          final router = AppRouter.createRouter();
           return MaterialApp.router(
             title: 'Schulte Focus',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.darkTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: ThemeMode.dark,
-            routerConfig: router,
+            routerConfig: _router,
           );
         },
       ),

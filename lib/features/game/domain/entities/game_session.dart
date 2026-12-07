@@ -58,7 +58,7 @@ class GameSession extends Equatable {
       id: id,
       userId: map['userId'] as String? ?? '',
       tableType: map['tableType'] == 'letter' ? TableType.letter : TableType.number,
-      mode: map['mode'] == 'circular3d' ? GameMode.circular3d : GameMode.classic,
+      mode: GameMode.fromString(map['mode'] as String?),
       level: (map['level'] as num?)?.toInt() ?? 1,
       gridSize: (map['gridSize'] as num?)?.toInt() ?? 5,
       ringCount: (map['ringCount'] as num?)?.toInt() ?? 2,
