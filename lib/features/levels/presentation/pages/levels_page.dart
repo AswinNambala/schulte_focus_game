@@ -19,6 +19,7 @@ class LevelsPage extends StatefulWidget {
 
 class _LevelsPageState extends State<LevelsPage> {
   TableType _selectedTableType = TableType.number;
+  GameMode? _selectedModeFilter; // null = All modes
 
   @override
   void initState() {
@@ -32,7 +33,7 @@ class _LevelsPageState extends State<LevelsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Training Levels'),
+        title: const Text('Training Levels (1–50)'),
       ),
       body: BlocBuilder<LevelBloc, LevelState>(
         builder: (context, state) {
@@ -40,11 +41,17 @@ class _LevelsPageState extends State<LevelsPage> {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final filteredLevels = _selectedModeFilter == null
+              ? state.levels
+              : state.levels
+                  .where((l) => l.mode == _selectedModeFilter)
+                  .toList();
+
           return Column(
             children: [
-              // Clean, Centered Table Type Selector (No overflow)
+              // Table Type Selector
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
                 child: SizedBox(
                   width: double.infinity,
                   child: SegmentedButton<TableType>(
@@ -75,26 +82,61 @@ class _LevelsPageState extends State<LevelsPage> {
                 ),
               ),
 
+              // Mode Filter Chips
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    _buildFilterChip(null, 'All Modes', Icons.apps_rounded),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      GameMode.classic,
+                      GameMode.classic.shortLabel,
+                      Icons.grid_4x4_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      GameMode.concentricCircle,
+                      GameMode.concentricCircle.shortLabel,
+                      Icons.donut_large_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      GameMode.movingTrain,
+                      GameMode.movingTrain.shortLabel,
+                      Icons.train_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterChip(
+                      GameMode.floatingDigits,
+                      GameMode.floatingDigits.shortLabel,
+                      Icons.bubble_chart_rounded,
+                    ),
+                  ],
+                ),
+              ),
+
               // Level Cards Grid
               Expanded(
                 child: GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 3,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.95,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 0.84,
                   ),
-                  itemCount: state.levels.length,
+                  itemCount: filteredLevels.length,
                   itemBuilder: (context, index) {
-                    final level = state.levels[index];
+                    final level = filteredLevels[index];
                     return _LevelCard(
                       level: level,
                       isDark: isDark,
                       onTap: () {
                         if (level.isUnlocked) {
                           final config = level.toGameConfig(
-                            mode: GameMode.classic,
                             tableType: _selectedTableType,
                           );
                           context.push(AppRoutes.game, extra: config);
@@ -119,6 +161,22 @@ class _LevelsPageState extends State<LevelsPage> {
       ),
     );
   }
+
+  Widget _buildFilterChip(GameMode? mode, String label, IconData icon) {
+    final selected = _selectedModeFilter == mode;
+    return FilterChip(
+      selected: selected,
+      showCheckmark: false,
+      avatar: Icon(icon, size: 15),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      visualDensity: VisualDensity.compact,
+      onSelected: (_) {
+        setState(() {
+          _selectedModeFilter = mode;
+        });
+      },
+    );
+  }
 }
 
 class _LevelCard extends StatelessWidget {
@@ -132,9 +190,44 @@ class _LevelCard extends StatelessWidget {
     required this.onTap,
   });
 
+  Color _modeAccent(GameMode mode) {
+    switch (mode) {
+      case GameMode.classic:
+        return AppColors.primary;
+      case GameMode.concentricCircle:
+        return Colors.cyanAccent.shade400;
+      case GameMode.movingTrain:
+        return Colors.orangeAccent;
+      case GameMode.floatingDigits:
+        return Colors.purpleAccent;
+    }
+  }
+
+  IconData _modeIcon(GameMode mode) {
+    switch (mode) {
+      case GameMode.classic:
+        return Icons.grid_4x4_rounded;
+      case GameMode.concentricCircle:
+        return Icons.donut_large_rounded;
+      case GameMode.movingTrain:
+        return Icons.train_rounded;
+      case GameMode.floatingDigits:
+        return Icons.bubble_chart_rounded;
+    }
+  }
+
+  String _formatBestTime(int ms) {
+    final seconds = ms / 1000.0;
+    return '${seconds.toStringAsFixed(1)}s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isUnlocked = level.isUnlocked;
+    final accent = _modeAccent(level.mode);
+    final sizeLabel = level.mode == GameMode.classic
+        ? '${level.gridSize}x${level.gridSize}'
+        : '${level.totalCells} items';
 
     return Material(
       color: Colors.transparent,
@@ -149,14 +242,14 @@ class _LevelCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: isUnlocked
-                  ? AppColors.primary.withValues(alpha: 0.35)
+                  ? accent.withValues(alpha: 0.45)
                   : Colors.grey.withValues(alpha: 0.2),
               width: 1.5,
             ),
             boxShadow: isUnlocked
                 ? [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.08),
+                      color: accent.withValues(alpha: 0.1),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -171,6 +264,33 @@ class _LevelCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (isUnlocked) ...[
+                    // Mode Pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(_modeIcon(level.mode), size: 11, color: accent),
+                          const SizedBox(width: 3),
+                          Text(
+                            level.mode.shortLabel,
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     Text(
                       'LVL ${level.levelNumber}',
                       style: const TextStyle(
@@ -180,30 +300,55 @@ class _LevelCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${level.gridSize}x${level.gridSize} • ${level.targetTimeSeconds}s',
+                      '$sizeLabel • ${level.targetTimeSeconds}s',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10.5,
                         color: Colors.grey[400],
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 5),
                     // Stars
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(3, (starIdx) {
                         final earned = starIdx < level.stars;
                         return Icon(
-                          earned ? Icons.star_rounded : Icons.star_outline_rounded,
+                          earned
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
                           color: earned ? Colors.amber : Colors.grey[600],
-                          size: 16,
+                          size: 15,
                         );
                       }),
                     ),
+                    // Best Time Badge
+                    if (level.bestTimeMs != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.bolt_rounded,
+                            size: 11,
+                            color: AppColors.success,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            _formatBestTime(level.bestTimeMs!),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.success,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ] else ...[
                     Icon(
                       Icons.lock_rounded,
                       color: Colors.grey[600],
-                      size: 26,
+                      size: 24,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -214,6 +359,14 @@ class _LevelCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      level.mode.shortLabel,
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 10,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -221,6 +374,6 @@ class _LevelCard extends StatelessWidget {
           ),
         ),
       ),
-    ).animate().scale(duration: 200.ms);
+    ).animate().scale(duration: 180.ms);
   }
 }

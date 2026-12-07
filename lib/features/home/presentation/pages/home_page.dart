@@ -168,10 +168,12 @@ class HomePage extends StatelessWidget {
     return BlocBuilder<LevelBloc, LevelState>(
       builder: (context, levelState) {
         int currentLevelNum = 1;
-        int targetSeconds = 60;
+        int targetSeconds = 18;
         int stars = 0;
+        String modeLabel = GameMode.classic.displayName;
+        int? bestTimeMs;
 
-        if (levelState.status == LevelStatus.loaded) {
+        if (levelState.status == LevelStatus.loaded && levelState.levels.isNotEmpty) {
           currentLevelNum = levelState.highestUnlocked;
           final lvl = levelState.levels.firstWhere(
             (l) => l.levelNumber == currentLevelNum,
@@ -179,7 +181,13 @@ class HomePage extends StatelessWidget {
           );
           targetSeconds = lvl.targetTimeSeconds;
           stars = lvl.stars;
+          modeLabel = lvl.mode.displayName;
+          bestTimeMs = lvl.bestTimeMs;
         }
+
+        final bestStr = bestTimeMs != null
+            ? ' • Best: ${(bestTimeMs / 1000.0).toStringAsFixed(1)}s'
+            : '';
 
         return Container(
           decoration: BoxDecoration(
@@ -235,15 +243,15 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                'Level $currentLevelNum',
-                style: theme.textTheme.headlineMedium?.copyWith(
+                'Level $currentLevelNum • $modeLabel',
+                style: theme.textTheme.headlineSmall?.copyWith(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Target time: ${targetSeconds}s • Adaptive visual scaling',
+                'Time limit: ${targetSeconds}s$bestStr',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.white.withValues(alpha: 0.9),
                 ),
@@ -315,57 +323,63 @@ class HomePage extends StatelessWidget {
         ),
         _buildModeCard(
           context,
-          title: 'Classic ABC',
-          subtitle: '5x5 Letter Grid',
-          icon: Icons.sort_by_alpha_rounded,
+          title: 'Rotating Circles',
+          subtitle: 'Concentric 3-Ring',
+          icon: Icons.donut_large_rounded,
+          color: Colors.cyanAccent.shade400,
+          onTap: () {
+            context.push(
+              AppRoutes.game,
+              extra: const GameConfig(
+                level: 0,
+                tableType: TableType.number,
+                mode: GameMode.concentricCircle,
+                totalCells: 18,
+                ringCount: 3,
+                ringCapacities: [4, 6, 8],
+                targetTimeSeconds: 45,
+                rotationSpeed: 0.42,
+                alternateRingDirections: true,
+              ),
+            );
+          },
+        ),
+        _buildModeCard(
+          context,
+          title: 'Moving Train',
+          subtitle: '14-Car Loop Sprint',
+          icon: Icons.train_rounded,
+          color: Colors.orangeAccent,
+          onTap: () {
+            context.push(
+              AppRoutes.game,
+              extra: const GameConfig(
+                level: 0,
+                tableType: TableType.number,
+                mode: GameMode.movingTrain,
+                totalCells: 14,
+                targetTimeSeconds: 38,
+                motionSpeed: 72.0,
+              ),
+            );
+          },
+        ),
+        _buildModeCard(
+          context,
+          title: 'Floating Digits',
+          subtitle: '16 Fixed-Speed Drift',
+          icon: Icons.bubble_chart_rounded,
           color: Colors.purpleAccent,
           onTap: () {
             context.push(
               AppRoutes.game,
               extra: const GameConfig(
                 level: 0,
-                tableType: TableType.letter,
-                mode: GameMode.classic,
-                gridSize: 5,
-                targetTimeSeconds: 60,
-              ),
-            );
-          },
-        ),
-        _buildModeCard(
-          context,
-          title: 'Speed 3x3',
-          subtitle: '9 Numbers Sprint',
-          icon: Icons.flash_on_rounded,
-          color: Colors.teal,
-          onTap: () {
-            context.push(
-              AppRoutes.game,
-              extra: const GameConfig(
-                level: 0,
                 tableType: TableType.number,
-                mode: GameMode.classic,
-                gridSize: 3,
-                targetTimeSeconds: 15,
-              ),
-            );
-          },
-        ),
-        _buildModeCard(
-          context,
-          title: 'Challenge 6x6',
-          subtitle: '36 Numbers Pro',
-          icon: Icons.psychology_rounded,
-          color: Colors.amber.shade800,
-          onTap: () {
-            context.push(
-              AppRoutes.game,
-              extra: const GameConfig(
-                level: 0,
-                tableType: TableType.number,
-                mode: GameMode.classic,
-                gridSize: 6,
-                targetTimeSeconds: 90,
+                mode: GameMode.floatingDigits,
+                totalCells: 16,
+                targetTimeSeconds: 45,
+                motionSpeed: 75.0,
               ),
             );
           },

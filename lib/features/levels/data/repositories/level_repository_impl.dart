@@ -1,10 +1,11 @@
 import 'package:hive/hive.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../domain/entities/level_info.dart';
 import '../../domain/repositories/level_repository.dart';
 import '../../domain/services/adaptive_difficulty_service.dart';
 
 class LevelRepositoryImpl implements LevelRepository {
-  static const String boxName = 'levels_progress_box';
+  static const String boxName = AppConstants.levelsProgressBox;
   Box? _box;
 
   Future<Box> _getBox() async {
@@ -16,12 +17,15 @@ class LevelRepositoryImpl implements LevelRepository {
   @override
   Future<List<LevelInfo>> getLevels() async {
     final box = await _getBox();
-    final int highestUnlocked = (box.get('highest_unlocked', defaultValue: 1) as num).toInt();
+    final int highestUnlocked =
+        (box.get('highest_unlocked', defaultValue: 1) as num).toInt();
     final defaultLevels = AdaptiveDifficultyService.getDefaultLevels();
 
     return defaultLevels.map((lvl) {
       final isUnlocked = lvl.levelNumber <= highestUnlocked;
-      final stars = (box.get('level_${lvl.levelNumber}_stars', defaultValue: 0) as num).toInt();
+      final stars =
+          (box.get('level_${lvl.levelNumber}_stars', defaultValue: 0) as num)
+              .toInt();
       final bestTime = box.get('level_${lvl.levelNumber}_best_time') as int?;
 
       return lvl.copyWith(
@@ -40,18 +44,25 @@ class LevelRepositoryImpl implements LevelRepository {
   }) async {
     final box = await _getBox();
 
-    final currentStars = (box.get('level_${levelNumber}_stars', defaultValue: 0) as num).toInt();
+    final currentStars =
+        (box.get('level_${levelNumber}_stars', defaultValue: 0) as num).toInt();
     if (stars > currentStars) {
       await box.put('level_${levelNumber}_stars', stars);
     }
 
-    final currentBest = box.get('level_${levelNumber}_best_time') as int?;
-    if (currentBest == null || completionTimeMs < currentBest) {
-      await box.put('level_${levelNumber}_best_time', completionTimeMs);
+    // Only record best clearing time when the level was actually cleared (stars >= 1)
+    if (stars >= 1 && completionTimeMs > 0) {
+      final currentBest = box.get('level_${levelNumber}_best_time') as int?;
+      if (currentBest == null || completionTimeMs < currentBest) {
+        await box.put('level_${levelNumber}_best_time', completionTimeMs);
+      }
     }
 
-    final highestUnlocked = (box.get('highest_unlocked', defaultValue: 1) as num).toInt();
-    if (levelNumber >= highestUnlocked && stars >= 1 && levelNumber < 20) {
+    final highestUnlocked =
+        (box.get('highest_unlocked', defaultValue: 1) as num).toInt();
+    if (levelNumber >= highestUnlocked &&
+        stars >= 1 &&
+        levelNumber < AppConstants.maxLevel) {
       await box.put('highest_unlocked', levelNumber + 1);
     }
   }
