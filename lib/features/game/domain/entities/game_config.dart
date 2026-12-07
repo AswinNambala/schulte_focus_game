@@ -62,7 +62,6 @@ class GameConfig extends Equatable {
   final bool colorCells;
   final bool colorblindPalette;
   final bool distractorRotations;
-  final bool autoRotation;
   final bool alternateRingDirections;
   final double rotationSpeed; // Radians/sec for concentric circles
   final double motionSpeed; // Unified speed scalar (px/s for train & floating)
@@ -79,7 +78,6 @@ class GameConfig extends Equatable {
     this.colorCells = true,
     this.colorblindPalette = false,
     this.distractorRotations = false,
-    this.autoRotation = true,
     this.alternateRingDirections = true,
     this.rotationSpeed = 0.35,
     this.motionSpeed = 70.0,
@@ -100,7 +98,6 @@ class GameConfig extends Equatable {
     bool? colorCells,
     bool? colorblindPalette,
     bool? distractorRotations,
-    bool? autoRotation,
     bool? alternateRingDirections,
     double? rotationSpeed,
     double? motionSpeed,
@@ -117,7 +114,6 @@ class GameConfig extends Equatable {
       colorCells: colorCells ?? this.colorCells,
       colorblindPalette: colorblindPalette ?? this.colorblindPalette,
       distractorRotations: distractorRotations ?? this.distractorRotations,
-      autoRotation: autoRotation ?? this.autoRotation,
       alternateRingDirections: alternateRingDirections ?? this.alternateRingDirections,
       rotationSpeed: rotationSpeed ?? this.rotationSpeed,
       motionSpeed: motionSpeed ?? this.motionSpeed,
@@ -137,7 +133,6 @@ class GameConfig extends Equatable {
         colorCells,
         colorblindPalette,
         distractorRotations,
-        autoRotation,
         alternateRingDirections,
         rotationSpeed,
         motionSpeed,

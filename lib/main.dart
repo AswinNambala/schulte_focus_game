@@ -4,13 +4,12 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'core/di/injection.dart' as di;
 import 'core/observer/app_bloc_observer.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
-import 'core/theme/theme_cubit.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/levels/presentation/bloc/level_bloc.dart';
 import 'features/levels/presentation/bloc/level_event.dart';
@@ -25,10 +24,15 @@ void main() async {
   // Initialize Hive Flutter
   await Hive.initFlutter();
 
-  // Initialize Firebase
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // Initialize Firebase (uses --dart-define key if provided, otherwise reads
+  // the local gitignored google-services.json automatically on Android).
+  if (DefaultFirebaseOptions.hasExplicitApiKey) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } else {
+    await Firebase.initializeApp();
+  }
 
   // Set up Crashlytics error handlers
   FlutterError.onError = (errorDetails) {
@@ -71,9 +75,6 @@ class _SchulteFocusAppState extends State<SchulteFocusApp> {
       providers: [
         BlocProvider<SettingsCubit>(
           create: (_) => di.sl<SettingsCubit>()..loadSettings(),
-        ),
-        BlocProvider<ThemeCubit>(
-          create: (_) => di.sl<ThemeCubit>(),
         ),
         BlocProvider<AuthBloc>(
           create: (_) => di.sl<AuthBloc>(),

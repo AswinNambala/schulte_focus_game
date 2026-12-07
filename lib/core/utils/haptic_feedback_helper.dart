@@ -2,10 +2,17 @@ import 'package:flutter/services.dart';
 
 class HapticFeedbackHelper {
   static bool enabled = true;
+  static bool soundEnabled = true;
 
   static void lightImpact() {
     if (enabled) {
       HapticFeedback.lightImpact();
+    }
+  }
+
+  static void tapClick() {
+    if (soundEnabled) {
+      SystemSound.play(SystemSoundType.click);
     }
   }
 

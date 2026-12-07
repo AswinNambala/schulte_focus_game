@@ -5,11 +5,8 @@ import '../../features/auth/presentation/pages/privacy_policy_page.dart';
 import '../../features/auth/presentation/pages/signup_page.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
 import '../../features/game/domain/entities/game_config.dart';
-import '../../features/game/domain/entities/game_session.dart';
 import '../../features/game/presentation/pages/game_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
-import '../../features/levels/domain/entities/level_info.dart';
-import '../../features/levels/presentation/pages/level_result_page.dart';
 import '../../features/levels/presentation/pages/levels_page.dart';
 import '../../features/reports/presentation/pages/reports_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -23,14 +20,11 @@ class AppRoutes {
   static const String reports = '/reports';
   static const String profile = '/profile';
   static const String game = '/game';
-  static const String levelResult = '/level-result';
   static const String privacyPolicy = '/privacy-policy';
 }
 
 final GlobalKey<NavigatorState> rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
-final GlobalKey<NavigatorState> shellNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'shell');
 
 class AppRouter {
   static GoRouter createRouter() {
@@ -110,37 +104,6 @@ class AppRouter {
                 ? state.extra as GameConfig
                 : const GameConfig();
             return GamePage(config: config);
-          },
-        ),
-        GoRoute(
-          path: AppRoutes.levelResult,
-          builder: (context, state) {
-            final args = state.extra as Map<String, dynamic>? ?? {};
-            final session = args['session'] as GameSession? ??
-                GameSession(
-                  id: 'session_dummy',
-                  userId: '',
-                  tableType: TableType.number,
-                  mode: GameMode.classic,
-                  level: 1,
-                  gridSize: 5,
-                  ringCount: 2,
-                  totalCells: 25,
-                  completionTimeMs: 45000,
-                  errors: 0,
-                  perTapTimesMs: const [],
-                  createdAt: DateTime.now(),
-                );
-            final outcome = args['outcome'] as LevelOutcome? ?? LevelOutcome.levelUp;
-            final stars = args['stars'] as int? ?? 3;
-            final targetSeconds = args['targetTimeSeconds'] as int? ?? 60;
-
-            return LevelResultPage(
-              session: session,
-              outcome: outcome,
-              stars: stars,
-              targetTimeSeconds: targetSeconds,
-            );
           },
         ),
       ],

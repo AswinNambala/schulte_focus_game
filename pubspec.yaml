@@ -28,7 +28,6 @@ dependencies:
   google_sign_in: ^6.2.2
   cloud_firestore: ^5.5.1
   firebase_crashlytics: ^4.2.0
-  firebase_analytics: ^11.3.5
 
   # Analytics & Charts
   fl_chart: ^0.69.2
@@ -40,7 +39,6 @@ dependencies:
   # UI, Icons, Animations & Utilities
   cupertino_icons: ^1.0.8
   flutter_animate: ^4.5.0
-  uuid: ^4.5.1
   intl: ^0.19.0
   google_fonts: ^6.2.1
 

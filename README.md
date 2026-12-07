@@ -33,9 +33,9 @@ All modes support both **Numbers (`123`)** and **Letters (`ABC`)**, with strict 
 - **State Management:** `flutter_bloc` (BLoC & Cubit) + `equatable`
 - **Architecture & DI:** Clean Architecture (`presentation` / `domain` / `data`), `get_it`, `fpdart`
 - **Navigation:** `go_router` (`StatefulShellRoute.indexedStack`)
-- **Backend & Telemetry:** Firebase Auth, Google Sign-In, Cloud Firestore, Firebase Crashlytics, Firebase Analytics
+- **Backend & Telemetry:** Firebase Auth, Google Sign-In, Cloud Firestore, Firebase Crashlytics
 - **Local Storage:** `hive` & `hive_flutter`
-- **UI & Charts:** Material 3 Dark Theme, `fl_chart`, `flutter_animate`, `google_fonts`
+- **UI & Charts:** Material 3 Midnight Navy Dark Theme, `fl_chart`, `flutter_animate`, `google_fonts`
 
 ---
 
@@ -48,12 +48,12 @@ lib/
 │   ├── di/               # GetIt service locator setup
 │   ├── errors/           # Exceptions & Failures
 │   ├── observer/         # AppBlocObserver
-│   ├── router/           # GoRouter routes & 4-tab shell
-│   ├── theme/            # Material 3 dark theme & ThemeCubit
-│   └── utils/            # HapticFeedbackHelper
+│   ├── router/           # GoRouter routes & floating pill 4-tab shell
+│   ├── theme/            # Material 3 dark theme
+│   └── utils/            # Haptic & sound feedback helper
 └── features/
     ├── auth/             # Splash, Login, SignUp, Privacy Policy, Firebase Auth
-    ├── home/             # Dashboard, Streak banner, Continue Level, Quick Play
+    ├── home/             # Dashboard, Streak pill, Continue Level, Quick Play
     ├── game/             # GameBloc, TableGeneratorService, 4 board renderers
     ├── levels/           # 50-level AdaptiveDifficultyService, Hive progress, LevelsPage
     ├── reports/          # Offline-first Firestore sync, KPI metrics, fl_chart UI
@@ -66,7 +66,7 @@ lib/
 
 ### Prerequisites
 - Flutter SDK (`>= 3.24` / Dart `^3.5.0`)
-- Firebase project configured (`lib/firebase_options.dart` and platform config files)
+- Firebase Android config placed at `android/app/google-services.json` (gitignored; loaded automatically by `Firebase.initializeApp()`, or pass `--dart-define=FIREBASE_ANDROID_API_KEY=...` in CI)
 
 ### Install & Run
 ```bash

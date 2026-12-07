@@ -43,7 +43,6 @@ void main() {
         hapticsEnabled: false,
         colorCells: false,
         colorblindPalette: true,
-        autoRotation: true,
         currentStreak: 5,
         lastPlayedDateStr: '2026-11-15',
       );
@@ -53,6 +52,7 @@ void main() {
 
       expect(cubit.state, savedSettings);
       expect(HapticFeedbackHelper.enabled, false);
+      expect(HapticFeedbackHelper.soundEnabled, false);
       verify(() => mockRepository.getSettings()).called(1);
     });
 
@@ -67,10 +67,11 @@ void main() {
           )))).called(1);
     });
 
-    test('toggleSound updates soundEnabled and persists', () async {
+    test('toggleSound updates soundEnabled, syncs helper, and persists', () async {
       await cubit.toggleSound(false);
 
       expect(cubit.state.soundEnabled, false);
+      expect(HapticFeedbackHelper.soundEnabled, false);
       verify(() => mockRepository.saveSettings(any(that: isA<AppSettings>().having(
             (s) => s.soundEnabled,
             'soundEnabled',
@@ -108,17 +109,6 @@ void main() {
       verify(() => mockRepository.saveSettings(any(that: isA<AppSettings>().having(
             (s) => s.colorblindPalette,
             'colorblindPalette',
-            true,
-          )))).called(1);
-    });
-
-    test('toggleAutoRotation updates autoRotation and persists', () async {
-      await cubit.toggleAutoRotation(true);
-
-      expect(cubit.state.autoRotation, true);
-      verify(() => mockRepository.saveSettings(any(that: isA<AppSettings>().having(
-            (s) => s.autoRotation,
-            'autoRotation',
             true,
           )))).called(1);
     });

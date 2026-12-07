@@ -45,7 +45,6 @@ class LevelInfo extends Equatable {
     GameMode? mode,
     bool colorCells = true,
     bool colorblindPalette = false,
-    bool autoRotation = true,
   }) {
     final resolvedMode = mode ?? this.mode;
     return GameConfig(
@@ -60,7 +59,6 @@ class LevelInfo extends Equatable {
       colorCells: colorCells,
       colorblindPalette: colorblindPalette,
       distractorRotations: hasDistractors,
-      autoRotation: autoRotation,
       alternateRingDirections: alternateRingDirections,
       rotationSpeed: rotationSpeed,
       motionSpeed: motionSpeed,

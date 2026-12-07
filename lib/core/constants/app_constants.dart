@@ -4,8 +4,6 @@ class AppConstants {
 
   // Hive Box Names
   static const String settingsBox = 'settings_box';
-  static const String sessionsBox = 'sessions_box';
-  static const String userBox = 'user_box';
   static const String levelsProgressBox = 'levels_progress_box';
   static const String sessionsCacheBox = 'sessions_cache_box';
   static const String pendingSyncBox = 'pending_sync_box';

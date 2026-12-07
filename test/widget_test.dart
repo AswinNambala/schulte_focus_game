@@ -11,7 +11,6 @@ import 'package:schulte_focus/features/settings/domain/entities/app_settings.dar
 import 'package:schulte_focus/features/settings/domain/repositories/settings_repository.dart';
 import 'package:schulte_focus/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:schulte_focus/core/di/injection.dart' as di;
-import 'package:schulte_focus/core/theme/theme_cubit.dart';
 import 'package:schulte_focus/main.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:fpdart/fpdart.dart';
@@ -84,7 +83,6 @@ void main() {
 
     when(() => mockGetReportsUseCase(any())).thenAnswer((_) async => const Right([]));
 
-    di.sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit());
     di.sl.registerFactory<AuthBloc>(
       () => AuthBloc(
         getCurrentUserUseCase: mockGetCurrentUserUseCase,

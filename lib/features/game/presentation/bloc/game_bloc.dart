@@ -62,6 +62,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     if (tapped.value == state.nextTargetValue) {
       HapticFeedbackHelper.lightImpact();
+      HapticFeedbackHelper.tapClick();
 
       final currentElapsed = state.elapsedMs;
       final reactionTime = currentElapsed - state.lastTapTimestampMs;

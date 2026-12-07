@@ -23,7 +23,7 @@ service cloud.firestore {
           && request.resource.data.errors is number
           && request.resource.data.errors >= 0
           && request.resource.data.level is number
-          && request.resource.data.level >= 1
+          && request.resource.data.level >= 0
           && request.resource.data.tableType is string
           && request.resource.data.mode is string;
         allow delete: if isOwner(userId);

@@ -12,6 +12,7 @@ class SettingsCubit extends Cubit<AppSettings> {
   Future<void> loadSettings() async {
     final settings = await repository.getSettings();
     HapticFeedbackHelper.enabled = settings.hapticsEnabled;
+    HapticFeedbackHelper.soundEnabled = settings.soundEnabled;
     emit(settings);
   }
 
@@ -22,6 +23,7 @@ class SettingsCubit extends Cubit<AppSettings> {
   }
 
   Future<void> toggleSound(bool enabled) async {
+    HapticFeedbackHelper.soundEnabled = enabled;
     final updated = state.copyWith(soundEnabled: enabled);
     await repository.saveSettings(updated);
     emit(updated);
@@ -42,12 +44,6 @@ class SettingsCubit extends Cubit<AppSettings> {
 
   Future<void> toggleColorblind(bool enabled) async {
     final updated = state.copyWith(colorblindPalette: enabled);
-    await repository.saveSettings(updated);
-    emit(updated);
-  }
-
-  Future<void> toggleAutoRotation(bool enabled) async {
-    final updated = state.copyWith(autoRotation: enabled);
     await repository.saveSettings(updated);
     emit(updated);
   }

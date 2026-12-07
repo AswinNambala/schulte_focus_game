@@ -17,7 +17,6 @@ import '../../features/reports/presentation/bloc/report_bloc.dart';
 import '../../features/settings/data/repositories/settings_repository_impl.dart';
 import '../../features/settings/domain/repositories/settings_repository.dart';
 import '../../features/settings/presentation/bloc/settings_cubit.dart';
-import '../theme/theme_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -26,9 +25,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
   sl.registerLazySingleton<GoogleSignIn>(() => GoogleSignIn());
   sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
-
-  // Theme Cubit
-  sl.registerLazySingleton<ThemeCubit>(() => ThemeCubit());
 
   // Auth Feature
   sl.registerLazySingleton<AuthRemoteDataSource>(

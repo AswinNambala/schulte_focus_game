@@ -7,7 +7,6 @@ class AppSettings extends Equatable {
   final bool hapticsEnabled;
   final bool colorCells;
   final bool colorblindPalette;
-  final bool autoRotation;
   final int currentStreak;
   final String? lastPlayedDateStr;
 
@@ -17,7 +16,6 @@ class AppSettings extends Equatable {
     this.hapticsEnabled = true,
     this.colorCells = true,
     this.colorblindPalette = false,
-    this.autoRotation = false,
     this.currentStreak = 0,
     this.lastPlayedDateStr,
   });
@@ -28,7 +26,6 @@ class AppSettings extends Equatable {
     bool? hapticsEnabled,
     bool? colorCells,
     bool? colorblindPalette,
-    bool? autoRotation,
     int? currentStreak,
     String? lastPlayedDateStr,
   }) {
@@ -38,7 +35,6 @@ class AppSettings extends Equatable {
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
       colorCells: colorCells ?? this.colorCells,
       colorblindPalette: colorblindPalette ?? this.colorblindPalette,
-      autoRotation: autoRotation ?? this.autoRotation,
       currentStreak: currentStreak ?? this.currentStreak,
       lastPlayedDateStr: lastPlayedDateStr ?? this.lastPlayedDateStr,
     );
@@ -87,7 +83,6 @@ class AppSettings extends Equatable {
         hapticsEnabled,
         colorCells,
         colorblindPalette,
-        autoRotation,
         currentStreak,
         lastPlayedDateStr,
       ];

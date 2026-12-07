@@ -21,7 +21,6 @@ class SettingsRepositoryImpl implements SettingsRepository {
     final hapticsEnabled = box.get('haptics_enabled', defaultValue: true) as bool;
     final colorCells = box.get('color_cells', defaultValue: true) as bool;
     final colorblindPalette = box.get('colorblind_palette', defaultValue: false) as bool;
-    final autoRotation = box.get('auto_rotation', defaultValue: false) as bool;
     final currentStreak = (box.get('current_streak', defaultValue: 0) as num).toInt();
     final lastPlayedDate = box.get('last_played_date') as String?;
 
@@ -43,7 +42,6 @@ class SettingsRepositoryImpl implements SettingsRepository {
       hapticsEnabled: hapticsEnabled,
       colorCells: colorCells,
       colorblindPalette: colorblindPalette,
-      autoRotation: autoRotation,
       currentStreak: currentStreak,
       lastPlayedDateStr: lastPlayedDate,
     );
@@ -69,7 +67,6 @@ class SettingsRepositoryImpl implements SettingsRepository {
     await box.put('haptics_enabled', settings.hapticsEnabled);
     await box.put('color_cells', settings.colorCells);
     await box.put('colorblind_palette', settings.colorblindPalette);
-    await box.put('auto_rotation', settings.autoRotation);
     await box.put('current_streak', settings.currentStreak);
     if (settings.lastPlayedDateStr != null) {
       await box.put('last_played_date', settings.lastPlayedDateStr);
