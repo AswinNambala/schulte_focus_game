@@ -4,7 +4,9 @@ A Flutter brain-training game to improve focus, visual scanning speed, and perip
 
 ## Download Android APK
 
-> **[Download Schulte Focus v1.0.0 (Android APK — 56.0 MB)](releases/schulte_focus_v1.0.0.apk)**
+[![Download APK](https://img.shields.io/badge/Download_APK-v1.0.0_(56_MB)-06B6D4?style=for-the-badge&logo=android&logoColor=white)](releases/schulte_focus_v1.0.0.apk?raw=true)
+
+> **[Click here for direct APK download (`schulte_focus_v1.0.0.apk`)](releases/schulte_focus_v1.0.0.apk?raw=true)**
 >
 > *Enable "Install from unknown sources" on Android to install the APK directly.*
 
