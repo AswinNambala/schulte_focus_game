@@ -31,7 +31,7 @@ class AdaptiveDifficultyService {
 
       // Progressive difficulty modifiers
       final bool distractors = level >= 12;
-      final bool alternateRings = level >= 14;
+      final bool alternateRings = true; // Alternating CW / CCW on every concentric ring
       final double rotationSpeed = 0.28 + (tier * 0.14) + (posInTier * 0.015);
       final double motionSpeed = 52.0 + (tier * 18.0) + (posInTier * 2.2);
 

@@ -32,7 +32,7 @@ class LevelInfo extends Equatable {
     int? totalCells,
     required this.targetTimeSeconds,
     this.hasDistractors = false,
-    this.alternateRingDirections = false,
+    this.alternateRingDirections = true,
     this.rotationSpeed = 0.35,
     this.motionSpeed = 70.0,
     this.isUnlocked = false,

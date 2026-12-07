@@ -302,16 +302,18 @@ class _ConcentricCirclePainter extends CustomPainter {
         ..color = ringColor.withValues(alpha: 0.22);
       canvas.drawCircle(center, r, ringPaint);
 
-      // Draw 2 subtle motion-trail arcs with arrowheads on each ring
+      // Draw 3 motion-trail arcs with arrowheads matching this ring's exact CW / CCW speed
+      final speedFactor = 1.0 - (i * 0.10);
       final arcPaint = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
+        ..strokeWidth = 2.2
         ..strokeCap = StrokeCap.round
-        ..color = ringColor.withValues(alpha: 0.45);
+        ..color = ringColor.withValues(alpha: 0.55);
 
-      for (int a = 0; a < 2; a++) {
-        final baseAngle = (a * pi) + (t * config.rotationSpeed * dir * 0.6);
-        const sweep = 0.32;
+      for (int a = 0; a < 3; a++) {
+        final baseAngle =
+            (a * 2 * pi / 3) + (t * config.rotationSpeed * speedFactor * dir);
+        const sweep = 0.34;
         final startAngle = dir > 0 ? baseAngle - sweep : baseAngle;
         canvas.drawArc(
           Rect.fromCircle(center: center, radius: r),
@@ -321,23 +323,22 @@ class _ConcentricCirclePainter extends CustomPainter {
           arcPaint,
         );
 
-        // Arrowhead at the leading tip
-        final tipAngle = dir > 0 ? baseAngle : baseAngle;
+        // Arrowhead at the leading tip pointing strictly CW (+1) or CCW (-1)
         final tip = Offset(
-          center.dx + r * cos(tipAngle),
-          center.dy + r * sin(tipAngle),
+          center.dx + r * cos(baseAngle),
+          center.dy + r * sin(baseAngle),
         );
-        final tangentAngle = tipAngle + (dir > 0 ? pi / 2 : -pi / 2);
-        const arrowLen = 6.0;
+        final tangentAngle = baseAngle + (dir > 0 ? pi / 2 : -pi / 2);
+        const arrowLen = 6.5;
         final p1 = tip -
             Offset(
-              cos(tangentAngle - 0.5) * arrowLen,
-              sin(tangentAngle - 0.5) * arrowLen,
+              cos(tangentAngle - 0.52) * arrowLen,
+              sin(tangentAngle - 0.52) * arrowLen,
             );
         final p2 = tip -
             Offset(
-              cos(tangentAngle + 0.5) * arrowLen,
-              sin(tangentAngle + 0.5) * arrowLen,
+              cos(tangentAngle + 0.52) * arrowLen,
+              sin(tangentAngle + 0.52) * arrowLen,
             );
         canvas.drawLine(tip, p1, arcPaint);
         canvas.drawLine(tip, p2, arcPaint);

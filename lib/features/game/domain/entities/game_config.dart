@@ -79,8 +79,8 @@ class GameConfig extends Equatable {
     this.colorCells = true,
     this.colorblindPalette = false,
     this.distractorRotations = false,
-    this.autoRotation = false,
-    this.alternateRingDirections = false,
+    this.autoRotation = true,
+    this.alternateRingDirections = true,
     this.rotationSpeed = 0.35,
     this.motionSpeed = 70.0,
   }) : totalCells = totalCells ??
