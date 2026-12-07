@@ -6,6 +6,7 @@ import '../../domain/entities/game_session.dart';
 class GameResultDialog extends StatelessWidget {
   final GameSession session;
   final int stars;
+  final int? previousBestTimeMs;
   final VoidCallback onPlayAgain;
   final VoidCallback onContinue;
   final VoidCallback? onNextLevel;
@@ -14,6 +15,7 @@ class GameResultDialog extends StatelessWidget {
     super.key,
     required this.session,
     required this.stars,
+    this.previousBestTimeMs,
     required this.onPlayAgain,
     required this.onContinue,
     this.onNextLevel,
@@ -101,6 +103,11 @@ class GameResultDialog extends StatelessWidget {
               child: Column(
                 children: [
                   _buildMetricRow('Time', _formatTime(session.completionTimeMs)),
+                  if (session.level > 0 &&
+                      (isCleared || previousBestTimeMs != null)) ...[
+                    const Divider(height: 16),
+                    _buildBestTimeRow(isCleared),
+                  ],
                   const Divider(height: 16),
                   _buildMetricRow('Errors', session.errors.toString()),
                   const Divider(height: 16),
@@ -203,6 +210,56 @@ class GameResultDialog extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBestTimeRow(bool isCleared) {
+    final bool isNewBest = isCleared &&
+        (previousBestTimeMs == null ||
+            session.completionTimeMs < previousBestTimeMs!);
+    final int displayedBestMs = isNewBest
+        ? session.completionTimeMs
+        : (previousBestTimeMs ?? session.completionTimeMs);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Best Time',
+              style: TextStyle(color: Colors.grey[400], fontSize: 14),
+            ),
+            if (isNewBest) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.success.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'NEW BEST!',
+                  style: TextStyle(
+                    color: AppColors.success,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        Text(
+          _formatTime(displayedBestMs),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            color: isNewBest ? AppColors.success : null,
+          ),
+        ),
+      ],
     );
   }
 

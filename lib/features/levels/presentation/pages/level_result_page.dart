@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../game/domain/entities/game_config.dart';
 import '../../../game/domain/entities/game_session.dart';
@@ -148,7 +149,7 @@ class LevelResultPage extends StatelessWidget {
               const Spacer(),
 
               // Next Level Button (if unlocked)
-              if (session.level < 20 && stars >= 1) ...[
+              if (session.level < AppConstants.maxLevel && stars >= 1) ...[
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton.icon(
@@ -192,8 +193,9 @@ class LevelResultPage extends StatelessWidget {
                         final config = GameConfig(
                           level: session.level,
                           tableType: session.tableType,
-                          mode: GameMode.classic,
+                          mode: session.mode,
                           gridSize: session.gridSize,
+                          totalCells: session.totalCells,
                           targetTimeSeconds: targetTimeSeconds,
                         );
                         context.pushReplacement(AppRoutes.game, extra: config);

@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../levels/domain/services/adaptive_difficulty_service.dart';
@@ -16,9 +17,12 @@ import '../bloc/game_bloc.dart';
 import '../bloc/game_event.dart';
 import '../bloc/game_state.dart';
 import '../widgets/classic_grid_view.dart';
+import '../widgets/concentric_circle_board.dart';
+import '../widgets/floating_digits_board.dart';
 import '../widgets/game_hud.dart';
 import '../widgets/game_pause_dialog.dart';
 import '../widgets/game_result_dialog.dart';
+import '../widgets/moving_train_board.dart';
 
 class GamePage extends StatelessWidget {
   final GameConfig config;
@@ -32,7 +36,6 @@ class GamePage extends StatelessWidget {
     final effectiveConfig = config.copyWith(
       colorCells: settings.colorCells,
       colorblindPalette: settings.colorblindPalette,
-      mode: GameMode.classic,
     );
 
     return BlocProvider<GameBloc>(
@@ -87,12 +90,14 @@ class _GameViewState extends State<_GameView> {
     );
   }
 
-  void _showResultDialog(GameState state) {
+  void _showResultDialog(GameState state, {int? previousBestTimeMs}) {
     final session = state.completedSession;
     if (session == null) return;
 
     VoidCallback? nextLevelAction;
-    if (session.level < 20 && state.stars >= 1) {
+    if (session.level > 0 &&
+        session.level < AppConstants.maxLevel &&
+        state.stars >= 1) {
       nextLevelAction = () {
         Navigator.of(context).pop();
         final defaultLevels = AdaptiveDifficultyService.getDefaultLevels();
@@ -112,6 +117,7 @@ class _GameViewState extends State<_GameView> {
         return GameResultDialog(
           session: session,
           stars: state.stars,
+          previousBestTimeMs: previousBestTimeMs,
           onNextLevel: nextLevelAction,
           onPlayAgain: () {
             Navigator.of(dialogContext).pop();
@@ -127,6 +133,43 @@ class _GameViewState extends State<_GameView> {
     );
   }
 
+  Widget _buildGameBoard(BuildContext context, GameState state) {
+    final isPaused = state.status != GameStatus.running;
+    void onTap(cell) => context.read<GameBloc>().add(GameCellTapped(cell));
+
+    switch (state.config.mode) {
+      case GameMode.concentricCircle:
+        return ConcentricCircleBoard(
+          config: state.config,
+          cells: state.cells,
+          isPaused: isPaused,
+          onCellTapped: onTap,
+        );
+      case GameMode.movingTrain:
+        return MovingTrainBoard(
+          config: state.config,
+          cells: state.cells,
+          isPaused: isPaused,
+          onCellTapped: onTap,
+        );
+      case GameMode.floatingDigits:
+        return FloatingDigitsBoard(
+          config: state.config,
+          cells: state.cells,
+          isPaused: isPaused,
+          onCellTapped: onTap,
+        );
+      case GameMode.classic:
+        return Center(
+          child: ClassicGridView(
+            gridSize: state.config.gridSize,
+            cells: state.cells,
+            onCellTapped: onTap,
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<GameBloc, GameState>(
@@ -134,7 +177,20 @@ class _GameViewState extends State<_GameView> {
       listener: (context, state) {
         if (state.status == GameStatus.completed || state.status == GameStatus.timeUp) {
           final session = state.completedSession;
+          int? previousBestTimeMs;
+
           if (session != null) {
+            // Capture previous best time for this level before updating LevelBloc
+            if (session.level > 0) {
+              final levels = context.read<LevelBloc>().state.levels;
+              for (final lvl in levels) {
+                if (lvl.levelNumber == session.level) {
+                  previousBestTimeMs = lvl.bestTimeMs;
+                  break;
+                }
+              }
+            }
+
             // 1. Only store progress and update streak if level was cleared (stars >= 1 and level > 0)
             if (state.stars >= 1 && session.level > 0) {
               context.read<LevelBloc>().add(
@@ -148,7 +204,7 @@ class _GameViewState extends State<_GameView> {
             // 2. Always record session in ReportBloc for analytics
             context.read<ReportBloc>().add(RecordSessionEvent(session));
           }
-          _showResultDialog(state);
+          _showResultDialog(state, previousBestTimeMs: previousBestTimeMs);
         }
       },
       builder: (context, state) {
@@ -178,15 +234,7 @@ class _GameViewState extends State<_GameView> {
                         _buildTargetBanner(context, state),
                         const SizedBox(height: 12),
                         Expanded(
-                          child: Center(
-                            child: ClassicGridView(
-                              gridSize: state.config.gridSize,
-                              cells: state.cells,
-                              onCellTapped: (cell) {
-                                context.read<GameBloc>().add(GameCellTapped(cell));
-                              },
-                            ),
-                          ),
+                          child: _buildGameBoard(context, state),
                         ),
                       ],
                     ),
@@ -246,14 +294,30 @@ class _GameViewState extends State<_GameView> {
               color: AppColors.primary,
             ),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                color: isDark ? Colors.grey[300] : Colors.grey[700],
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                    color: isDark ? Colors.grey[300] : Colors.grey[700],
+                  ),
+                ),
+                Text(
+                  state.config.level > 0
+                      ? 'Lvl ${state.config.level} • ${state.config.mode.shortLabel}'
+                      : state.config.mode.displayName,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey[500],
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(width: 14),
             Container(
