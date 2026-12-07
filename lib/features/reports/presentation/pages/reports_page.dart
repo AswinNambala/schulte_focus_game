@@ -195,7 +195,33 @@ class _ReportsPageState extends State<ReportsPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
+                  // Mode Filter Chips for Progress Line Chart
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: GameMode.values.map((mode) {
+                        final isSelected = state.selectedChartMode == mode;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(
+                              mode.shortLabel,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            selected: isSelected,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) {
+                              context
+                                  .read<ReportBloc>()
+                                  .add(ChartModeFilterChangedEvent(mode));
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   _buildProgressLineChart(state, isDark),
                   const SizedBox(height: 36),
 
@@ -466,7 +492,10 @@ class _SessionListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final dateFormatted = DateFormat('MMM d, h:mm a').format(session.createdAt);
     final seconds = (session.completionTimeMs / 1000.0).toStringAsFixed(1);
-    final modeLabel = '${session.gridSize}x${session.gridSize} Grid (${session.tableType == TableType.number ? "123" : "ABC"})';
+    final typeTag = session.tableType == TableType.number ? '123' : 'ABC';
+    final modeLabel = session.mode == GameMode.classic
+        ? '${session.gridSize}x${session.gridSize} Grid ($typeTag)'
+        : '${session.mode.shortLabel} • ${session.totalCells} ($typeTag)';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
